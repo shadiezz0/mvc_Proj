@@ -1,0 +1,146 @@
+﻿@model List<derste.Models.CartItem>
+
+@{
+    ViewData["Title"] = "Sepetim";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">🛒 Sepetim</h2>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            Sepetiniz boş. <a asp-controller="Products" asp-action="Index">Alışverişe başla</a>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body">
+                        @foreach (var item in Model)
+                        {
+                            <div class="cart-item row mb-3 pb-3 border-bottom" data-cart-item-id="@item.CartItemID">
+                                <div class="col-md-3">
+                                    <img src="@item.Product.ImageURL" class="img-fluid rounded" alt="@item.Product.Name">
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>@item.Product.Name</h5>
+                                    <p class="text-muted">@item.Product.Description</p>
+                                    <p class="text-primary fw-bold">@item.Product.Price.ToString("C")</p>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="input-group">
+                                        <button class="btn btn-outline-secondary decrease-btn" type="button">-</button>
+                                        <input type="text" class="form-control text-center quantity-input"
+                                               value="@item.Quantity" readonly>
+                                        <button class="btn btn-outline-secondary increase-btn" type="button">+</button>
+                                    </div>
+                                    <p class="mt-2">
+                                        Toplam: <span class="item-total fw-bold">
+                                            @((item.Quantity * item.Product.Price).ToString("C"))
+                                        </span>
+                                    </p>
+                                    <button class="btn btn-danger btn-sm remove-btn">Kaldır</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Sipariş Özeti</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Ara Toplam:</span>
+                            <span id="subtotal">@Model.Sum(i => i.Quantity * i.Product.Price).ToString("C")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Kargo:</span>
+                            <span>₺0.00</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between fw-bold fs-5">
+                            <span>Toplam:</span>
+                            <span id="cart-total">@Model.Sum(i => i.Quantity * i.Product.Price).ToString("C")</span>
+                        </div>
+                        <a asp-controller="Orders" asp-action="Checkout" class="btn btn-primary w-100 mt-3">
+                            Ödemeye Geç
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // زيادة الكمية
+            $('.increase-btn').click(function() {
+                updateQuantity($(this).closest('.cart-item'), 1);
+            });
+
+            // تقليل الكمية
+            $('.decrease-btn').click(function() {
+                updateQuantity($(this).closest('.cart-item'), -1);
+            });
+
+            // إزالة المنتج
+            $('.remove-btn').click(function() {
+                const cartItem = $(this).closest('.cart-item');
+                const cartItemId = cartItem.data('cart-item-id');
+
+                if (confirm('Bu ürünü sepetten kaldırmak istiyor musunuz?')) {
+                    removeFromCart(cartItemId, cartItem);
+                }
+            });
+        });
+
+        function updateQuantity(cartItemElement, change) {
+            const cartItemId = cartItemElement.data('cart-item-id');
+            const quantityInput = cartItemElement.find('.quantity-input');
+            let currentQuantity = parseInt(quantityInput.val());
+            let newQuantity = currentQuantity + change;
+
+            if (newQuantity < 1) {
+                if (confirm('Bu ürünü sepetten kaldırmak istiyor musunuz?')) {
+                    removeFromCart(cartItemId, cartItemElement);
+                }
+                return;
+            }
+
+            quantityInput.val(newQuantity);
+
+            $.post('/Cart/UpdateQuantity', {
+                cartItemId: cartItemId,
+                quantity: newQuantity
+            }, function(data) {
+                if (data.success) {
+                    cartItemElement.find('.item-total').text('₺' + data.itemTotal.toFixed(2));
+                    $('#subtotal').text('₺' + data.cartTotal.toFixed(2));
+                    $('#cart-total').text('₺' + data.cartTotal.toFixed(2));
+                }
+            });
+        }
+
+        function removeFromCart(cartItemId, cartItemElement) {
+            $.post('/Cart/RemoveFromCart', {
+                cartItemId: cartItemId
+            }, function(data) {
+                if (data.success) {
+                    cartItemElement.remove();
+                    location.reload(); // إعادة تحميل الصفحة لتحديث المجموع
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+    </script>
+}
