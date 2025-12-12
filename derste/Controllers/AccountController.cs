@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using derste.Models;
 
 [Route("api/[controller]")]
 [ApiController]

@@ -29,4 +29,16 @@ namespace derste.Models
         public virtual Cart Cart { get; set; } = null!;
         public virtual Product Product { get; set; } = null!;
     }
+
+    public class FavoriteItem
+    {
+        public int FavoriteItemID { get; set; }
+        public int UserID { get; set; }
+        public int ProductID { get; set; }
+        public DateTime AddedDate { get; set; } = DateTime.Now;
+
+        // Navigation properties
+        public virtual User User { get; set; } = null!;
+        public virtual Product Product { get; set; } = null!;
+    }
 }
